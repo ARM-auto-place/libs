@@ -10,7 +10,7 @@ import (
 	"github.com/valyala/fasthttp"
 )
 
-const publicTextPrefix = "monetization.errors"
+const publicTextPrefix = "arm-auto.errors"
 
 var (
 	AccessDeniedError     = func() *Error { return New("access denied", fasthttp.StatusForbidden) }
