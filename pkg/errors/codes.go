@@ -1,7 +1,9 @@
 package errors
 
+
 const (
 	AlreadyExistsErrorCode    = 1409
 	AlreadyInProcessErrorCode = 1422
-	NotAllowedToSubscribe     = 1340
+	InternalError = 5000
+	UserNotFound = 1234
 )
