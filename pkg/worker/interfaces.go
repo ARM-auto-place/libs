@@ -58,3 +58,19 @@ type ReaderWorkerParams struct {
 	ContextTimeout     time.Duration
 	ItemProcessTimeout time.Duration
 }
+
+// Sleepable is implemented by workers that can be paused and resumed at runtime.
+type Sleepable interface {
+	Name() string
+	WakeUp()
+	Sleep()
+}
+
+// WorkerSwitchesSource returns a snapshot of per-worker switches keyed by worker
+// name. true means the worker should be awake (run), false means sleep.
+// Long-polling is a concern of the implementation, not this interface. A
+// ready-made source backed by an Asgard attribute is provided in
+// pkg/worker/asgard (AsgardWorkerSwitchesSource).
+type WorkerSwitchesSource interface {
+	GetWorkerSwitches(ctx context.Context) (map[string]bool, error)
+}

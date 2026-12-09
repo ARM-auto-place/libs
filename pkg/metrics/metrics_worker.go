@@ -44,6 +44,9 @@ type IWorkerMetrics interface {
 	// Worker health
 	SetHealth(name string, healthy float64) // 1 = healthy, 0 = unhealthy
 	IncRestartCount(name string)
+
+	// Kafka lag
+	SetKafkaLag(name string, lag float64)
 }
 
 type WorkerMetrics struct {
@@ -70,6 +73,8 @@ type WorkerMetrics struct {
 	// Worker health
 	HealthGauge     *prometheus.GaugeVec
 	RestartCountVec *prometheus.CounterVec
+	// Kafka lag
+	KafkaLagGauge *prometheus.GaugeVec
 }
 
 func NewWorkerMetrics(namespace, subsystem string) (*WorkerMetrics, error) {
@@ -283,4 +288,8 @@ func (wm *WorkerMetrics) SetHealth(name string, healthy float64) {
 
 func (wm *WorkerMetrics) IncRestartCount(name string) {
 	wm.RestartCountVec.WithLabelValues(name).Inc()
+}
+
+func (wm *WorkerMetrics) SetKafkaLag(name string, lag float64) {
+	wm.KafkaLagGauge.WithLabelValues(name).Set(lag)
 }

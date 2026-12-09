@@ -7,6 +7,7 @@ import (
 
 	"reflect"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,8 @@ type readerWorker[Req any, Res any] struct {
 	contextTimeout     time.Duration
 	itemProcessTimeout time.Duration
 	getTransaction     func(ctx context.Context, isMaster bool) (pgx.Tx, error)
+
+	sleeping atomic.Bool
 }
 
 func (w *readerWorker[Req, Res]) Start(
@@ -61,13 +64,16 @@ func (w *readerWorker[Req, Res]) startWorker(
 ) {
 	w.logger.Debug().Int("worker_id", workerID).Msg("worker started")
 
-	if w.startImmediately {
+	if w.startImmediately && !w.sleeping.Load() {
 		w.tickLoop(ctx, workerID, reader, processor, writer)
 	}
 
 	for {
 		select {
 		case <-w.ticker.C:
+			if w.sleeping.Load() {
+				continue
+			}
 			w.tickLoop(ctx, workerID, reader, processor, writer)
 		case <-ctx.Done():
 			return
@@ -240,6 +246,10 @@ func (w *readerWorker[Req, Res]) Stop(ctx context.Context) error {
 	w.wg.Wait()
 	return nil
 }
+
+func (w *readerWorker[Req, Res]) Name() string { return w.name }
+func (w *readerWorker[Req, Res]) Sleep()       { w.sleeping.Store(true) }
+func (w *readerWorker[Req, Res]) WakeUp()      { w.sleeping.Store(false) }
 
 // Параметры NewReaderWorker[Req any, Res any]:
 //
